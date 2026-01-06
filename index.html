@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اپلیکیشن ثبت امتیاز حرفه‌ای</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --primary-color: #4a90e2;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .hidden { display: none; }
+
+        .setup-screen input, .setup-screen select {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        button.main-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: 0.3s;
+            width: 100%;
+        }
+
+        .scoreboard {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        .player-card {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            transition: 0.3s;
+        }
+
+        .player-card.active {
+            border-color: var(--primary-color);
+            background: #eef6ff;
+            transform: scale(1.05);
+        }
+
+        .points-display {
+            font-size: 24px;
+            font-weight: bold;
+            display: block;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* نمایش ۴ تایی برای جا شدن عدد ۰ */
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .num-btn {
+            aspect-ratio: 1/1;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .num-btn:disabled {
+            background: #ccc !important;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .target-info {
+            margin: 15px 0;
+            padding: 10px;
+            background: #fff3cd;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        #win-message {
+            font-size: 20px;
+            color: #28a745;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="setup-screen" class="setup-screen">
+        <h2>تنظیمات بازی</h2>
+        <label>تعداد بازیکنان:</label>
+        <select id="player-count" onchange="toggleInputs()">
+            <option value="2">2 بازیکن</option>
+            <option value="3">3 بازیکن</option>
+        </select>
+        <input type="text" id="p1-name" placeholder="نام بازیکن اول">
+        <input type="text" id="p2-name" placeholder="نام بازیکن دوم">
+        <input type="text" id="p3-name" class="hidden" placeholder="نام بازیکن سوم">
+        <button class="main-btn" onclick="startGame()">شروع بازی</button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <div class="target-info">هدف نهایی: <span id="target-score-display">100</span> امتیاز</div>
+        <div class="scoreboard" id="scoreboard"></div>
+        <p id="turn-indicator">نوبت: <span id="current-player-name"></span></p>
+        <div class="grid" id="button-grid"></div>
+        <div id="win-message"></div>
+        <button class="main-btn hidden" id="reset-btn" onclick="location.reload()" style="margin-top:20px">بازی مجدد</button>
+    </div>
+</div>
+
+<script>
+    let players = [];
+    let currentPlayerIndex = 0;
+    let targetScore = 100;
+    let roundPointsLeft = 15;
+    let turnInRound = 1;
+
+    function getColor(num) {
+        if (num === 0) return '#8B0000'; // قرمز تیره برای صفر
+        if (num <= 5) {
+            const opacity = 1 - (num - 1) * 0.15;
+            return `rgba(220, 53, 69, ${opacity + 0.5})`;
+        } else if (num <= 12) {
+            const opacity = 1 - (num - 6) * 0.1;
+            return `rgba(255, 152, 0, ${opacity + 0.4})`;
+        } else {
+            const opacity = (num - 13) * 0.3 + 0.5;
+            return `rgba(40, 167, 69, ${opacity})`;
+        }
+    }
+
+    function toggleInputs() {
+        const count = document.getElementById('player-count').value;
+        document.getElementById('p3-name').classList.toggle('hidden', count == 2);
+    }
+
+    function startGame() {
+        const count = parseInt(document.getElementById('player-count').value);
+        const names = [
+            document.getElementById('p1-name').value || 'بازیکن 1',
+            document.getElementById('p2-name').value || 'بازیکن 2'
+        ];
+        if (count === 3) names.push(document.getElementById('p3-name').value || 'بازیکن 3');
+
+        players = names.map(name => ({ name, score: 0, active: true }));
+        document.getElementById('setup-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        
+        renderScoreboard();
+        createButtons();
+        updateTurn();
+    }
+
+    function createButtons() {
+        const grid = document.getElementById('button-grid');
+        grid.innerHTML = '';
+        // شروع از عدد 0 به جای 1
+        for (let i = 0; i <= 15; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'num-btn';
+            btn.innerText = i;
+            btn.style.backgroundColor = getColor(i);
+            btn.onclick = () => handleScore(i);
+            grid.appendChild(btn);
+        }
+    }
+
+    function handleScore(points) {
+        let pCount = players.filter(p => p.active).length;
+
+        if (pCount === 2) {
+            players[currentPlayerIndex].score += points;
+            let otherIndex = players.findIndex((p, idx) => p.active && idx !== currentPlayerIndex);
+            players[otherIndex].score += (15 - points);
+            checkWinConditions();
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+            while(!players[currentPlayerIndex].active) currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+        } else {
+            // حالت ۳ نفره
+            if (turnInRound === 1) {
+                players[currentPlayerIndex].score += points;
+                roundPointsLeft = 15 - points;
+                turnInRound = 2;
+                currentPlayerIndex = nextActivePlayer(currentPlayerIndex);
+                updateButtonStates();
+            } else if (turnInRound === 2) {
+                players[currentPlayerIndex].score += points;
+                let lastPlayerIndex = nextActivePlayer(currentPlayerIndex);
+                players[lastPlayerIndex].score += (roundPointsLeft - points);
+                
+                turnInRound = 1;
+                roundPointsLeft = 15;
+                currentPlayerIndex = nextActivePlayer(lastPlayerIndex);
+                resetButtons();
+                checkWinConditions();
+            }
+        }
+        renderScoreboard();
+        updateTurn();
+    }
+
+    function nextActivePlayer(index) {
+        let next = (index + 1) % players.length;
+        while(!players[next].active) next = (next + 1) % players.length;
+        return next;
+    }
+
+    function updateButtonStates() {
+        const btns = document.querySelectorAll('.num-btn');
+        btns.forEach((btn) => {
+            if (parseInt(btn.innerText) > roundPointsLeft) {
+                btn.disabled = true;
+            }
+        });
+    }
+
+    function resetButtons() {
+        document.querySelectorAll('.num-btn').forEach(btn => btn.disabled = false);
+    }
+
+    function renderScoreboard() {
+        const sb = document.getElementById('scoreboard');
+        sb.innerHTML = '';
+        players.forEach((p, i) => {
+            if (!p.active) return;
+            sb.innerHTML += `
+                <div class="player-card ${i === currentPlayerIndex ? 'active' : ''}" id="card-${i}">
+                    <div>${p.name}</div>
+                    <span class="points-display">${p.score}</span>
+                </div>
+            `;
+        });
+    }
+
+    function updateTurn() {
+        if(players[currentPlayerIndex]) {
+            document.getElementById('current-player-name').innerText = players[currentPlayerIndex].name;
+        }
+    }
+
+    function checkWinConditions() {
+        let activePlayersList = players.filter(p => p.active);
+        let winners = activePlayersList.filter(p => p.score >= targetScore);
+
+        if (winners.length > 1) {
+            targetScore += 50;
+            document.getElementById('target-score-display').innerText = targetScore;
+            
+            if (players.filter(p => p.active).length === 3) {
+                // پیدا کردن کمترین امتیاز برای حذف در بازی ۳ نفره
+                let activeScores = players.filter(p => p.active).map(p => p.score);
+                let minScore = Math.min(...activeScores);
+                let loserIndex = players.findIndex(p => p.active && p.score === minScore);
+                players[loserIndex].active = false;
+                alert(`تساوی در امتیاز ${targetScore - 50}! هدف به ${targetScore} افزایش یافت و ${players[loserIndex].name} حذف شد.`);
+            } else {
+                alert(`تساوی! بازی تا امتیاز ${targetScore} ادامه می‌یابد.`);
+            }
+            renderScoreboard();
+        } else if (winners.length === 1) {
+            declareWinner(winners[0].name);
+        }
+    }
+
+    function declareWinner(name) {
+        document.getElementById('win-message').innerText = `🎉 ${name} برنده شد! 🎉`;
+        document.getElementById('button-grid').classList.add('hidden');
+        document.getElementById('reset-btn').classList.remove('hidden');
+        document.getElementById('turn-indicator').classList.add('hidden');
+    }
+</script>
+</body>
+</html>
