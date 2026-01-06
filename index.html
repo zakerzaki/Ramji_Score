@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ultimate Score Master</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <section id="setup-screen" class="glass-card">
+            <h1 class="glow-text">Game Setup</h1>
+            <div class="form-group">
+                <label>How many players?</label>
+                <select id="player-count" class="modern-input">
+                    <option value="2">2 Players</option>
+                    <option value="3">3 Players</option>
+                </select>
+            </div>
+            <div id="player-inputs" class="inputs-stack">
+                <input type="text" id="p1-name" placeholder="Player 1 Name" class="modern-input">
+                <input type="text" id="p2-name" placeholder="Player 2 Name" class="modern-input">
+                <input type="text" id="p3-name" placeholder="Player 3 Name" class="modern-input hidden">
+            </div>
+            <button id="start-btn" class="main-action-btn">Lauch Game</button>
+        </section>
+
+        <section id="game-screen" class="hidden">
+            <div class="top-bar">
+                <div class="target-chip">Target: <span id="target-display">100</span></div>
+                <div id="status-badge" class="status-badge">Round Start</div>
+            </div>
+
+            <div id="scoreboard" class="scoreboard">
+                </div>
+
+            <div class="action-zone">
+                <p id="instruction-text" class="instruction">Who's turn?</p>
+                <div id="button-grid" class="modern-grid">
+                    </div>
+            </div>
+
+            <div id="win-overlay" class="overlay hidden">
+                <div class="celebration-box">
+                    <h2 id="winner-text">Winner!</h2>
+                    <button onclick="location.reload()" class="btn-refresh">New Game</button>
+                </div>
+            </div>
+        </section>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
